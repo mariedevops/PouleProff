@@ -607,3 +607,56 @@ button.small { padding: 8px 16px; font-size: 13px; }
   .f1-podium { gap: 4px; }
   .podium-step { min-width: 90px; padding: 12px 10px; }
 }
+
+/* ── WK 2026 module ───────────────────────────────────────────────────────── */
+.wk-mode-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+  border-bottom: 2px solid var(--border);
+  padding-bottom: 12px;
+}
+.wk-mode-tab {
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  transition: all 0.15s;
+}
+.wk-mode-tab:hover { background: var(--surface); }
+.wk-mode-tab.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+/* ── WK score display ──────────────────────────────────────────────────────── */
+.score-display {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 20px 0;
+  text-align: center;
+}
+.score-display .team-name {
+  flex: 1;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.score-display .score-main {
+  font-size: 2.8rem;
+  font-weight: 800;
+  color: var(--text);
+  min-width: 100px;
+}
+.copy-row {
+  display: flex;
+  justify-content: center;
+  margin: 8px 0 16px;
+}

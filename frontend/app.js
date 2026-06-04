@@ -1,4 +1,4 @@
-// PouleProff — prediction engine + UI (v2: multi-league)
+// PouleProff — prediction engine + UI (v3: Eredivisie, F1, WK 2026)
 
 // ── Form helpers ──────────────────────────────────────────────────────────────
 function formScore(form) {
@@ -93,7 +93,7 @@ let _activeLeague = "eredivisie";
 function initCookieBanner() {
   const CONSENT_KEY = "pp_cookie_consent";
   const existing = localStorage.getItem(CONSENT_KEY);
-  if (existing) return; // already answered
+  if (existing) return;
 
   const banner = document.getElementById("cookie-banner");
   banner.hidden = false;
@@ -101,15 +101,12 @@ function initCookieBanner() {
   document.getElementById("cookie-accept").addEventListener("click", () => {
     localStorage.setItem(CONSENT_KEY, "accepted");
     banner.hidden = true;
-    // Fire Plausible custom event if desired
     if (window.plausible) window.plausible("Cookie Accepted");
   });
 
   document.getElementById("cookie-reject").addEventListener("click", () => {
     localStorage.setItem(CONSENT_KEY, "rejected");
     banner.hidden = true;
-    // Optionally disable Plausible tracking by setting window._plausible_blocked = true
-    // Plausible is cookieless so this is mostly cosmetic, but respects intent.
     window._plausible_blocked = true;
   });
 }
@@ -122,22 +119,22 @@ function initLeagueTabs() {
       if (league === _activeLeague) return;
       _activeLeague = league;
 
-      // Update tab states
       document.querySelectorAll(".league-tab").forEach(t => {
         t.classList.toggle("active", t.dataset.league === league);
         t.setAttribute("aria-selected", t.dataset.league === league ? "true" : "false");
       });
 
-      // Show/hide all panels and their extras by data-panel attribute
       document.querySelectorAll("#league-panels [data-panel]").forEach(el => {
         el.classList.toggle("hidden", el.dataset.panel !== league);
       });
 
-      // Update brand tag
-      const tagMap = { eredivisie: "Eredivisie · Scorito helper", f1: "Formule 1 · Race voorspeller" };
+      const tagMap = {
+        eredivisie: "Eredivisie · Scorito helper",
+        f1:  "Formule 1 · Race voorspeller",
+        wk:  "WK 2026 · Toernooi voorspeller",
+      };
       document.getElementById("brand-tag").textContent = tagMap[league] || "Scorito helper";
 
-      // Track with Plausible
       if (window.plausible) window.plausible("League Switch", { props: { league } });
     });
   });
@@ -210,6 +207,45 @@ async function initF1() {
   document.getElementById("f1-copy-btn").addEventListener("click", copyF1ForScorito);
 }
 
+// ── WK 2026 init ──────────────────────────────────────────────────────────────
+function initWK() {
+  // Vul de teamkeuze-dropdowns — gesorteerd op sterkte (sterkste bovenaan)
+  const teams = Object.values(WK_TEAMS).sort((a, b) => b.sterkte - a.sterkte);
+
+  const thuisSel = document.getElementById("wk-home-team");
+  const uitSel   = document.getElementById("wk-away-team");
+
+  teams.forEach(t => {
+    const label = `${t.vlag} ${t.naam}`;
+    const o1 = document.createElement("option"); o1.value = t.id; o1.textContent = label; thuisSel.appendChild(o1);
+    const o2 = document.createElement("option"); o2.value = t.id; o2.textContent = label; uitSel.appendChild(o2);
+  });
+
+  // Standaard: Nederland vs Japan (eerste WK-wedstrijd Oranje, 14 juni)
+  thuisSel.value = "nederland";
+  uitSel.value   = "japan";
+
+  // Mode-tabs (wedstrijd / groep)
+  document.querySelectorAll(".wk-mode-tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".wk-mode-tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const mode = btn.dataset.mode;
+      document.getElementById("wk-match-mode").classList.toggle("hidden", mode !== "match");
+      document.getElementById("wk-group-mode").classList.toggle("hidden", mode !== "group");
+    });
+  });
+
+  document.getElementById("wk-predict-btn").addEventListener("click", runWKPrediction);
+  document.getElementById("wk-copy-btn").addEventListener("click", copyWKForScorito);
+  document.getElementById("wk-group-btn").addEventListener("click", runWKGroep);
+  document.getElementById("wk-group-copy-btn").addEventListener("click", copyWKGroepForScorito);
+
+  // Direct voorspellen bij laden
+  runWKPrediction();
+  runWKGroep();
+}
+
 // ── Run Eredivisie prediction ─────────────────────────────────────────────────
 function runPrediction() {
   const homeId = Number(document.getElementById("home-team").value);
@@ -275,8 +311,7 @@ function runF1Prediction() {
   if (!_f1Data) return;
   if (!r) return;
 
-  // Podium
-  const podiumDrivers = [r.top3[1], r.top3[0], r.top3[2]]; // P2, P1, P3 visual order
+  const podiumDrivers = [r.top3[1], r.top3[0], r.top3[2]];
   ["p2","p1","p3"].forEach((pos, i) => {
     const d = podiumDrivers[i];
     document.getElementById(`f1-${pos}-name`).textContent = d.name;
@@ -284,7 +319,6 @@ function runF1Prediction() {
     document.getElementById(`f1-${pos}-block`).style.borderColor = d.teamColor;
   });
 
-  // Win probability bars (top 5)
   document.getElementById("f1-win-probs").innerHTML = r.top5.map(d =>
     `<div class="stat-row">
       <span style="color:${d.teamColor};font-weight:600">${d.name}</span>
@@ -293,12 +327,10 @@ function runF1Prediction() {
     </div>`
   ).join("");
 
-  // Circuit notes
   document.getElementById("f1-circuit-notes").innerHTML =
     `<p style="font-size:14px;color:var(--muted);margin:0">${r.race.notes}</p>
      <p style="font-size:13px;margin:8px 0 0"><strong>Type:</strong> ${r.race.circuitType}</p>`;
 
-  // Driver strength scores
   document.getElementById("f1-driver-strength").innerHTML = r.top5.map(d =>
     `<div class="stat-row">
       <span>${d.name}</span>
@@ -306,18 +338,122 @@ function runF1Prediction() {
     </div>`
   ).join("");
 
-  // Confidence
   document.getElementById("f1-conf-fill").style.width = `${Math.round(r.confidence * 100)}%`;
   document.getElementById("f1-conf-text").textContent =
     r.confidence > 0.5 ? `Hoog — ${r.top3[0].name} is duidelijke favoriet` :
     r.confidence > 0.2 ? "Gemiddeld — spannende race verwacht" :
                          "Laag — open race, verrassingen mogelijk";
 
-  // Reasons
   document.getElementById("f1-reasons").innerHTML = r.reasons.map(t => `<li>${t}</li>`).join("");
-
   document.getElementById("f1-result").classList.remove("hidden");
   if (window.plausible) window.plausible("F1 Prediction", { props: { race: r.race.name } });
+}
+
+// ── Run WK wedstrijd voorspelling ────────────────────────────────────────────
+function runWKPrediction() {
+  const thuisId = document.getElementById("wk-home-team").value;
+  const uitId   = document.getElementById("wk-away-team").value;
+  if (thuisId === uitId) { alert("Kies twee verschillende landen."); return; }
+
+  const r = voorspelWK(thuisId, uitId);
+  if (!r) return;
+
+  document.getElementById("wk-r-home-name").textContent = `${r.thuis.vlag} ${r.thuis.naam}`;
+  document.getElementById("wk-r-away-name").textContent = `${r.uit.vlag} ${r.uit.naam}`;
+  document.getElementById("wk-r-score").textContent = `${r.predThuis} – ${r.predUit}`;
+  document.getElementById("wk-r-home-name-2").textContent = r.thuis.naam;
+  document.getElementById("wk-r-away-name-2").textContent = r.uit.naam;
+
+  document.getElementById("wk-r-prob-home").textContent = pct(r.kansen.thuis);
+  document.getElementById("wk-r-prob-draw").textContent = pct(r.kansen.gelijk);
+  document.getElementById("wk-r-prob-away").textContent = pct(r.kansen.uit);
+  document.getElementById("wk-r-prob-home-fill").style.width = pct(r.kansen.thuis);
+  document.getElementById("wk-r-prob-draw-fill").style.width = pct(r.kansen.gelijk);
+  document.getElementById("wk-r-prob-away-fill").style.width = pct(r.kansen.uit);
+
+  document.getElementById("wk-r-reasons").innerHTML = r.redenen.map(t => `<li>${t}</li>`).join("");
+
+  document.getElementById("wk-r-rankings").innerHTML = `
+    <div class="stat-row">
+      <span>${r.thuis.vlag} ${r.thuis.naam}</span>
+      <span style="font-weight:600;color:var(--primary)">#${r.thuis.fifaRang}</span>
+    </div>
+    <div class="stat-row">
+      <span>${r.uit.vlag} ${r.uit.naam}</span>
+      <span style="font-weight:600;color:var(--primary)">#${r.uit.fifaRang}</span>
+    </div>`;
+
+  document.getElementById("wk-r-form").innerHTML = `
+    <div style="margin-bottom:8px">
+      <strong>${r.thuis.naam}</strong><br>
+      <div style="margin-top:4px">${renderPills(r.thuis.vorm)}</div>
+    </div>
+    <div>
+      <strong>${r.uit.naam}</strong><br>
+      <div style="margin-top:4px">${renderPills(r.uit.vorm)}</div>
+    </div>`;
+
+  document.getElementById("wk-r-conf-fill").style.width = `${Math.round(r.vertrouwen * 100)}%`;
+  document.getElementById("wk-r-conf-text").textContent =
+    r.vertrouwen > 0.66 ? "Hoog — duidelijke favoriet" :
+    r.vertrouwen > 0.33 ? "Gemiddeld — leunt één kant op" :
+                          "Laag — toss-up, beide kanten mogelijk";
+
+  document.getElementById("wk-result").classList.remove("hidden");
+  if (window.plausible) window.plausible("WK Prediction", { props: { match: `${r.thuis.naam} vs ${r.uit.naam}` } });
+}
+
+// ── Run WK groep simulatie ────────────────────────────────────────────────────
+function runWKGroep() {
+  const groepKey = document.getElementById("wk-group-select").value;
+  const resultaat = simuleerGroep(groepKey);
+  if (!resultaat) return;
+
+  // Standentabel
+  const medailles = ["🥇", "🥈", "🥉", "4️⃣"];
+  document.getElementById("wk-standings-table").innerHTML = `
+    <table style="width:100%;border-collapse:collapse;font-size:14px">
+      <thead>
+        <tr style="color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:0.05em">
+          <th style="padding:4px 8px;text-align:left">#</th>
+          <th style="padding:4px 8px;text-align:left">Land</th>
+          <th style="padding:4px 8px;text-align:center" title="Gespeeld">G</th>
+          <th style="padding:4px 8px;text-align:center" title="Gescoord">GV</th>
+          <th style="padding:4px 8px;text-align:center" title="Tegendoelpunten">GT</th>
+          <th style="padding:4px 8px;text-align:center" title="Punten">Pts</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${resultaat.stand.map((s, i) => `
+          <tr style="border-top:1px solid var(--border);${i < 2 ? "background:rgba(16,185,129,0.07);" : ""}">
+            <td style="padding:7px 8px;font-size:1.1em">${medailles[i]}</td>
+            <td style="padding:7px 8px;font-weight:${i < 2 ? 600 : 400}">
+              ${s.team.vlag} ${s.team.naam}
+              ${s.team.gastland ? '<span style="font-size:11px;color:var(--muted)"> (gastland)</span>' : ""}
+            </td>
+            <td style="padding:7px 8px;text-align:center;color:var(--muted)">${s.gespeeld}</td>
+            <td style="padding:7px 8px;text-align:center">${s.gv}</td>
+            <td style="padding:7px 8px;text-align:center">${s.gt}</td>
+            <td style="padding:7px 8px;text-align:center;font-weight:700;color:var(--primary);font-size:1.05em">${s.pts}</td>
+          </tr>`).join("")}
+      </tbody>
+    </table>
+    <p style="font-size:12px;color:var(--muted);margin:8px 0 0">
+      ✅ Top 2 gaat door · beste nummers 3 maken ook kans
+    </p>`;
+
+  // Wedstrijduitslagen
+  document.getElementById("wk-group-matches").innerHTML = resultaat.wedstrijden.map(w => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 4px;border-bottom:1px solid var(--border);font-size:14px">
+      <span style="flex:1;text-align:right">${w.resultaat.thuis.vlag} ${w.resultaat.thuis.naam}</span>
+      <span style="margin:0 12px;font-size:1.2em;font-weight:700;color:var(--text);min-width:40px;text-align:center">
+        ${w.resultaat.predThuis}–${w.resultaat.predUit}
+      </span>
+      <span style="flex:1">${w.resultaat.uit.vlag} ${w.resultaat.uit.naam}</span>
+    </div>`).join("");
+
+  document.getElementById("wk-group-result").classList.remove("hidden");
+  if (window.plausible) window.plausible("WK Groep Sim", { props: { groep: groepKey } });
 }
 
 // ── Copy helpers ──────────────────────────────────────────────────────────────
@@ -341,6 +477,24 @@ function copyF1ForScorito() {
   navigator.clipboard.writeText(text).then(() => flashBtn("f1-copy-btn", "Gekopieerd ✓", "Kopieer voor Scorito poule"));
 }
 
+function copyWKForScorito() {
+  const thuisId = document.getElementById("wk-home-team").value;
+  const uitId   = document.getElementById("wk-away-team").value;
+  const r = voorspelWK(thuisId, uitId);
+  if (!r) return;
+  const text = `WK: ${r.thuis.vlag} ${r.thuis.naam} ${r.predThuis}-${r.predUit} ${r.uit.vlag} ${r.uit.naam}`;
+  navigator.clipboard.writeText(text).then(() => flashBtn("wk-copy-btn", "Gekopieerd ✓", "Kopieer voor Scorito"));
+}
+
+function copyWKGroepForScorito() {
+  const groepKey = document.getElementById("wk-group-select").value;
+  const resultaat = simuleerGroep(groepKey);
+  if (!resultaat) return;
+  const regels = resultaat.stand.map((s, i) => `${i + 1}. ${s.team.vlag} ${s.team.naam} — ${s.pts} pts (${s.gv}-${s.gt})`);
+  const text = `WK 2026 Groep ${groepKey} voorspelling:\n${regels.join("\n")}`;
+  navigator.clipboard.writeText(text).then(() => flashBtn("wk-group-copy-btn", "Gekopieerd ✓", "Kopieer eindstand voor Scorito"));
+}
+
 function flashBtn(id, tempText, origText) {
   const btn = document.getElementById(id);
   btn.textContent = tempText;
@@ -362,7 +516,6 @@ function renderUpcoming(upcoming) {
         </div>
       `).join("")}
     </div>`;
-  // Inject into the extras placeholder so it stays inside the Eredivisie panel group
   const extras = document.getElementById("eredivisie-extras");
   extras.innerHTML = "";
   extras.appendChild(section);
@@ -381,4 +534,5 @@ document.addEventListener("DOMContentLoaded", async () => {
   initLeagueTabs();
   await initEredivisie();
   initF1();
+  initWK();
 });

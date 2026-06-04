@@ -5,8 +5,8 @@
   <meta name="google-site-verification" content="iEXvn1XwvIB3gAbiicdB6vq40KIDnAs-g58xtZt6gso" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PouleProff — Scorito voorspellingen voor Eredivisie & Formule 1</title>
-  <meta name="description" content="Vul je Scorito-poule in één klik in. PouleProff geeft je de slimste voorspelling voor Eredivisie én F1 op basis van vorm, onderlinge duels en thuisvoordeel." />
-  <meta name="keywords" content="Scorito voorspelling, Eredivisie poule tips, F1 poule voorspelling, Scorito invullen, Eredivisie voorspeller, voetbal poule tool, Formule 1 poule, Scorito cheat sheet, poule tips Nederland" />
+  <meta name="description" content="Vul je Scorito-poule in één klik in. PouleProff geeft je de slimste voorspelling voor Eredivisie, F1 én WK 2026 op basis van vorm, onderlinge duels en FIFA-ranking." />
+  <meta name="keywords" content="Scorito voorspelling, WK 2026 poule, Eredivisie poule tips, F1 poule voorspelling, WK poule tips, Scorito WK invullen, Scorito cheat sheet, poule tips Nederland, WK 2026 voorspelling" />
 
   <!-- Canonical -->
   <link rel="canonical" href="https://www.pouleproff.nl/" />
@@ -15,7 +15,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://www.pouleproff.nl/" />
   <meta property="og:title" content="PouleProff — Scorito voorspellingen voor Eredivisie & F1" />
-  <meta property="og:description" content="Vul je Scorito-poule in één klik in. Slimme voorspellingen op basis van vorm, onderlinge duels en thuisvoordeel." />
+  <meta property="og:description" content="Vul je Scorito-poule in één klik in. Slimme voorspellingen voor Eredivisie, F1 én WK 2026 op basis van vorm, onderlinge duels en FIFA-ranking." />
   <meta property="og:image" content="https://www.pouleproff.nl/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -25,7 +25,7 @@
   <!-- Twitter / X Card -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="PouleProff — Scorito voorspellingen voor Eredivisie & F1" />
-  <meta name="twitter:description" content="Vul je Scorito-poule in één klik in. Slimme voorspellingen op basis van vorm, onderlinge duels en thuisvoordeel." />
+  <meta name="twitter:description" content="Vul je Scorito-poule in één klik in. Slimme voorspellingen voor Eredivisie, F1 én WK 2026 op basis van vorm, onderlinge duels en FIFA-ranking." />
   <meta name="twitter:image" content="https://www.pouleproff.nl/og-image.png" />
 
   <!-- Schema.org structured data -->
@@ -123,9 +123,9 @@
         🏆 Champions League
         <span class="badge-soon">Binnenkort</span>
       </button>
-      <button class="league-tab disabled" data-league="ek" role="tab" aria-selected="false" disabled>
-        🌍 EK / WK
-        <span class="badge-soon">Binnenkort</span>
+      <button class="league-tab" data-league="wk" role="tab" aria-selected="false">
+        🌍 WK 2026
+        <span class="badge-new">Nieuw</span>
       </button>
     </div>
 
@@ -279,6 +279,122 @@
       </div>
     </section>
 
+    <!-- ══ WK 2026 predictor panel ══════════════════════════════════════════ -->
+    <section id="wk-predictor" class="card predictor hidden" data-panel="wk">
+
+      <!-- Mode switcher -->
+      <div class="wk-mode-tabs">
+        <button class="wk-mode-tab active" data-mode="match">⚔️ Wedstrijd voorspellen</button>
+        <button class="wk-mode-tab" data-mode="group">📊 Groep simuleren</button>
+      </div>
+
+      <!-- Match mode -->
+      <div id="wk-match-mode">
+        <div class="match-selector">
+          <div class="field">
+            <label for="wk-home-team">Team 1</label>
+            <select id="wk-home-team"></select>
+          </div>
+          <span class="vs-label">vs</span>
+          <div class="field">
+            <label for="wk-away-team">Team 2</label>
+            <select id="wk-away-team"></select>
+          </div>
+          <button id="wk-predict-btn" class="primary">Voorspel</button>
+        </div>
+
+        <div id="wk-result" class="result hidden">
+          <div class="score-display">
+            <div class="team-name" id="wk-r-home-name">–</div>
+            <div class="score-main" id="wk-r-score">– : –</div>
+            <div class="team-name" id="wk-r-away-name">–</div>
+          </div>
+
+          <div class="copy-row">
+            <button id="wk-copy-btn" class="ghost">Kopieer voor Scorito</button>
+          </div>
+
+          <div class="reasoning">
+            <h3>Waarom deze voorspelling?</h3>
+            <ul id="wk-r-reasons"></ul>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <h4>Winstkans</h4>
+              <div class="stat-row">
+                <span id="wk-r-home-name-2">–</span>
+                <div class="prob-bar"><div class="prob-fill home" id="wk-r-prob-home-fill"></div></div>
+                <span id="wk-r-prob-home">–</span>
+              </div>
+              <div class="stat-row">
+                <span>Gelijk</span>
+                <div class="prob-bar"><div class="prob-fill draw" id="wk-r-prob-draw-fill"></div></div>
+                <span id="wk-r-prob-draw">–</span>
+              </div>
+              <div class="stat-row">
+                <span id="wk-r-away-name-2">–</span>
+                <div class="prob-bar"><div class="prob-fill away" id="wk-r-prob-away-fill"></div></div>
+                <span id="wk-r-prob-away">–</span>
+              </div>
+            </div>
+            <div class="stat-card">
+              <h4>FIFA Ranking</h4>
+              <div id="wk-r-rankings"></div>
+            </div>
+            <div class="stat-card">
+              <h4>Recente vorm</h4>
+              <div id="wk-r-form"></div>
+            </div>
+            <div class="stat-card">
+              <h4>Vertrouwen</h4>
+              <div class="confidence-meter">
+                <div class="confidence-fill" id="wk-r-conf-fill"></div>
+              </div>
+              <div class="confidence-text" id="wk-r-conf-text"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Group mode -->
+      <div id="wk-group-mode" class="hidden">
+        <div class="match-selector">
+          <div class="field" style="flex:1">
+            <label for="wk-group-select">Groep</label>
+            <select id="wk-group-select">
+              <option value="A">Groep A — Mexico, Zuid-Afrika, Zuid-Korea, Tsjechië</option>
+              <option value="B">Groep B — Canada, Bosnië, Qatar, Zwitserland</option>
+              <option value="C">Groep C — Brazilië, Marokko, Haïti, Schotland</option>
+              <option value="D">Groep D — VS, Paraguay, Australië, Turkije</option>
+              <option value="E">Groep E — Duitsland, Curaçao, Ivoorkust, Ecuador</option>
+              <option value="F" selected>Groep F — 🇳🇱 Nederland, Japan, Zweden, Tunesië</option>
+              <option value="G">Groep G — België, Egypte, Iran, Nieuw-Zeeland</option>
+              <option value="H">Groep H — Spanje, Kaapverdië, Saoedi-Arabië, Uruguay</option>
+              <option value="I">Groep I — Frankrijk, Senegal, Irak, Noorwegen</option>
+              <option value="J">Groep J — Argentinië, Algerije, Oostenrijk, Jordanië</option>
+              <option value="K">Groep K — Portugal, DR Congo, Oezbekistan, Colombia</option>
+              <option value="L">Groep L — Engeland, Kroatië, Ghana, Panama</option>
+            </select>
+          </div>
+          <button id="wk-group-btn" class="primary">Simuleer groep</button>
+        </div>
+
+        <div id="wk-group-result" class="result hidden">
+          <h3 style="margin:0 0 12px">Voorspelde eindstand</h3>
+          <div id="wk-standings-table"></div>
+
+          <div id="wk-group-copy-row" class="copy-row" style="margin-top:12px">
+            <button id="wk-group-copy-btn" class="ghost">Kopieer eindstand voor Scorito</button>
+          </div>
+
+          <h3 style="margin:20px 0 12px">Wedstrijdresultaten</h3>
+          <div id="wk-group-matches"></div>
+        </div>
+      </div>
+
+    </section>
+
     </div><!-- /#league-panels -->
 
     <section id="how" class="card info">
@@ -331,7 +447,7 @@
       </details>
       <details>
         <summary>Komt er ook Champions League en EK/WK?</summary>
-        <p>Ja — Champions League en toernooi-bracket-helpers staan op de roadmap. F1 is live!</p>
+        <p>WK 2026 is live! Je kunt wedstrijden voorspellen én groepen simuleren. Champions League staat op de roadmap.</p>
       </details>
     </section>
   </main>
@@ -348,6 +464,7 @@
 
   <script src="data.js"></script>
   <script src="f1-data.js"></script>
+  <script src="wk-data.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
